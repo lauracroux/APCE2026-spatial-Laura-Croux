@@ -7,11 +7,11 @@
 # clear the working environment
 rm(list = ls())
 # run the setup script for user-defined functions and Google Sheets authentication
-source("./scripts/01-setup.R")
+source("/Users/lauracroux/GitHub/APCE2026-spatial-Laura-Croux/scripts/01-setup.R")
 # authenticate Google Sheets access
 gsheets_auth()  # change in your own email address
 # set the working directory where your GIS data are located
-setwd("G:\\Shared drives\\_Org OlffLab\\Teaching\\APCE\\_general\\APCE2026GIS")
+setwd("/Users/lauracroux/Documents/Master EE/APCE/APCE2026GIS")
 
 # restore the libraries of the project 
 renv::restore()
