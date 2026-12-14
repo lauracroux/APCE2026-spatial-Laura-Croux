@@ -1,29 +1,27 @@
 #### STRUCTURAL EQUATION MODELLING USING LAVAAN
 
 # analysis of Anderson 2007 dataset
-# Paper:
-# browseURL("https://drive.google.com/file/d/1aasI7uIFj7zcjuu0A3QhPDU4X-oQtcnx/view?usp=sharing")
+# Paper: "https://drive.google.com/file/d/1aasI7uIFj7zcjuu0A3QhPDU4X-oQtcnx/view?usp=sharing"
+# Dataset: "https://docs.google.com/spreadsheets/d/1wk3UTAN7Cp7ZeoB0wpfW2C2eE_VoyKnJQpJ0Zrjk3yM"
 
 # course Advanced Population and Community Ecology (APCE) -  2025
 # Spatial analysis in R
-# Han Olff nov 2025
+# Han Olff dec 2026
 
 
 #--------------------------01 Set up the environment ----
 rm(list = ls()) # clear environment
 # run the setup script for user-defined functions and Google Sheets authentication
-source("scripts/01-setup.R")
-# authenticate Google Sheets access
-gsheets_auth(email='h.olff@rug.nl')  # change in your own email address
-# restore the libraries of the project 
-renv::restore()
+source("/Users/lauracroux/GitHub/APCE2026-spatial-Laura-Croux/scripts/01-setup.R")# authenticate Google Sheets access
+gsheets_auth(email='l.s.croux@student.rug.nl')  # change in your own email address
 
-library(here)      # for getting your project start directory
+# load the required packages
 library(tidyverse)
 library(lavaan) # for SEM, install when needed
 library(semPlot)
 library(psych)
-here()
+
+
 #--------------------------02 Load and prepare the data ----
 # Anderson et al 2007 - effects of large herbivores and fire on savanna
 # key variables of interest in the dataset: 
@@ -43,12 +41,12 @@ here()
 
 # define and read the dataset:
 dataset_link<-"https://docs.google.com/spreadsheets/d/1wk3UTAN7Cp7ZeoB0wpfW2C2eE_VoyKnJQpJ0Zrjk3yM/"
-# browseURL(dataset_link)
 Anderson2007<-read_gsdb(dataset_link,sheets = c("FactAndersonData"))
+# calculate total soil reactive nitrogen (SOIL_RN) as sum of nitrate and ammonium
 Anderson2007$FactAndersonData <- Anderson2007$FactAndersonData |>
   dplyr::mutate(SOIL_RN = SOIL_NO3 + SOIL_NH4)
 names(Anderson2007$FactAndersonData)
-# standardize all variables to mean 0 and standard deviation 1
+# standardize all variables to mean 0 and standard deviation 1 and make tibble instead of list
 Anderson2007std <- Anderson2007$FactAndersonData |>
   mutate_all(~(scale(.) %>% as.vector)) |>
   as_tibble()
@@ -61,6 +59,9 @@ psych::pairs.panels(Anderson2007std |> select(RES_LHU, FIRE_FRQ,PRECIP,NMS,
                     stars = T, ellipses = F)
 
 #--------------------------03 Structural Equation Modelling ----
+multreg_std <- lm('LF_N ~ RES_LHU + FIRE_FRQ + NMS + BIOMASS', data = Anderson2007std)
+summary(multreg_std)
+#if the coefficitent is higher, that factor is most important. Biomass is the most important factor.
 
 # analyse the model (response ~ predictors) with first with a multiple regression approach 
 # so not assuming any causal relations between predictors
@@ -68,34 +69,59 @@ psych::pairs.panels(Anderson2007std |> select(RES_LHU, FIRE_FRQ,PRECIP,NMS,
 
 
 # define the structural equation model to be fitted
+# we need to check what the model needs to be; in this case we have to see which four arrows go into leaf nitrogen content (LF_N)
 
 # fit the model to the data
-
+leaf_n_model <- '
+  LF_N ~ RES_LHU + NMS + BIOMASS
+  NMS ~ RES_LHU + FIRE_FRQ
+  BIOMASS ~ RES_LHU + FIRE_FRQ
+'
+# every model needs to be on another line
+leaf_n.fit <- sem(leaf_n_model, data = Anderson2007std)
 # show the model results
+
+# there are multiple tests for this model: 
 # goodness of fit (should be >0.9): CFI and TLI
 # badness of fit: ( should be <0.1): RMSEA, SRMR
+
+# test statistical must not be significant (p>0.05) for a good model fit
+summary(leaf_n.fit, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE)
 
 
 # plot the sem model leaf_n.fit:
 
 # Your desired coordinates of the variables (x = column, y = vertical position)
+# with this you 'design' what you model looks like; speficiying where every box fits within your coordinate system
+coords <- rbind(
+  FIRE_FRQ = c(0,  1.0),
+  RES_LHU  = c(0,  0.0),
+  BIOMASS  = c(1,  1.0),
+  NMS      = c(1,  0.0),
+  LF_N     = c(2,  0.5)
+)
 
 # Get internal node order (S4: use @, not $)
-
+g <- semPlot::semPlotModel(leaf_n.fit)
+node_order <- as.character(g@Vars$name)
 
 # Reorder coords to that exact order; sanity-check all nodes exist
+missing <- setdiff(node_order, rownames(coords))
+if (length(missing)) stop("Missing coordinates for: ", paste(missing, collapse = ", "))
+coords_ord <- coords[node_order, , drop = FALSE]
 
 # Plot — do NOT use rotation when supplying explicit coordinates
 
-# Make a lavaan model as hypothesized in the Anderson et al 2007 paper and fit the model 
-
-
-# show the model results
-# goodness of fit (should be >0.9): CFI and TLI
-# badness of fit: ( should be <0.1): RMSEA, SRMR
-
-# visualize the model
-
-# also explore the models as shown in fig 5b and 5c of the Anderson2007 paper
-# so repeat the model for leaf P content
-
+semPlot::semPaths(leaf_n.fit,
+                  what = "std",
+                  layout = coords_ord,
+                  edge.label.cex = 1.2,
+                  edge.label.position = 0.66,
+                  sizeMan = 12,
+                  sizeLat = 10,
+                  nCharNodes = 0,
+                  residuals = FALSE,
+                  posCol = "darkgreen",   # positive coefficients
+                  negCol = "red",     # negative coefficients
+                  fade = FALSE,
+                  mar = c(8, 8, 8, 8))

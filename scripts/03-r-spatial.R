@@ -153,10 +153,11 @@ rpoints_map_aoi2
 # plot the woody biomass for the study area
 woody_aoi2<-terra::crop(woodybiom_aoi1,saExt2) # crop to study area
 class(woody_aoi2)
+hist(woody_aoi2)
 woody_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=woody_aoi2) +
   scale_fill_gradientn(colours=rev(terrain.colors(6)),
-                       limits=c(0.77,6.55),
+                       limits=c(0,15),
                        oob=squish,
                        name="TBA/ha") +
   tidyterra::geom_spatvector(data=protected_areas,
@@ -177,10 +178,11 @@ woody_map_aoi2
 
 # plot elevation map for the study area
 elevation_aoi2<-terra::crop(elevation_aoi1,saExt2) # crop to study area 2
+hist(elevation_aoi2)
 elevation_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=elevation_aoi2) +
-  scale_fill_gradientn(colours=terrain.colors(6),
-                       limits=c(1500,2100),
+  scale_fill_gradientn(colours=RColorBrewer::brewer.pal(10,"BrBG"),
+                       limits=c(1200,1900),
                        oob=squish,
                        name="meters") +
   tidyterra::geom_spatvector(data=protected_areas,
@@ -205,11 +207,12 @@ elevation_map_aoi2
 rainfall_aoi1<-terra::rast("./_MyData/aoi1/rainfall/Mean_ChirpsAnnualRainfall2001_2016_aoi1.tif")
 rainfall_aoi2<-terra::crop(rainfall_aoi1,saExt2) # crop to study area
 class(rainfall_aoi2)
+hist(rainfall_aoi2)
 
 rainfall_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=rainfall_aoi2) +
-  scale_fill_gradientn(colours=rev(terrain.colors(6)),
-                       limits=c(300,1600),
+  scale_fill_gradientn(colours=rev(viridis::mako(10)),
+                       limits=c(600,1600),
                        oob=squish,
                        name="Precipitation sum mean") +
   tidyterra::geom_spatvector(data=protected_areas,
@@ -232,6 +235,7 @@ rainfall_map_aoi2
 dtr_aoi2<-terra::rast("./_MyData/aoi2/distancetoriver/distancetoriver-aoi2.tif")
 dtr_aoi2<-terra::crop(dtr_aoi2,saExt2) # crop to study area
 class(dtr_aoi2)
+hist(dtr_aoi2)
 
 dtr_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=dtr_aoi2) +
@@ -260,6 +264,7 @@ dtr_map_aoi2
 EVI_aoi1<-terra::rast("./_MyData/aoi1/EVI/Mean_EVI_2001-2016 aoi1.tif")
 EVI_aoi2<-terra::crop(EVI_aoi1,saExt2) # crop to study area
 class(EVI_aoi2)
+hist(EVI_aoi2)
 
 EVI_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=EVI_aoi2) +
@@ -287,6 +292,7 @@ EVI_map_aoi2
 landforms_aoi2<-terra::rast("./_MyData/aoi2/landforms/landforms-aoi2.tif")
 landforms_aoi2<-terra::crop(landforms_aoi2,saExt2) # crop to study area
 class(landforms_aoi2)
+hist(landforms_aoi2) 
 
 landforms_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=landforms_aoi2) +
@@ -314,10 +320,11 @@ landforms_map_aoi2
 firefreq_aoi2<-terra::rast("./_MyData/aoi2/firefreq/FireFreq_2001-2016_aoi2.tif")
 firefreq_aoi2<-terra::crop(firefreq_aoi2,saExt2) # crop to study area
 class(firefreq_aoi2)
+hist(firefreq_aoi2)
 
 firefreq_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=firefreq_aoi2) +
-  scale_fill_gradientn(colours=rev(terrain.colors(6)),
+  scale_fill_gradientn(colours= colorRampPalette(c("yellow", "#c81515"))(10),
                        limits=c(0,25),
                        oob=squish,
                        name="Fire Frequency") +
@@ -341,7 +348,7 @@ firefreq_map_aoi2
 soilfertility_aoi2<-terra::rast("./_MyData/aoi2/soilfertility/CECsoilfertility-aoi2.tif")
 soilfertility_aoi2<-terra::crop(soilfertility_aoi2,saExt2) # crop to study area
 class(soilfertility_aoi2)
-
+hist(soilfertility_aoi2)
 soilfertility_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=soilfertility_aoi2) +
   scale_fill_gradientn(colours=rev(terrain.colors(6)),
@@ -477,11 +484,11 @@ core_protected_areas_map_aoi2 <-ggplot() +
     tidyterra::geom_spatraster(data = terra::as.factor(core_protected_areas_aoi1)) +
   scale_fill_manual(
     values = c("0" = "grey95",
-               "1" = "#08306b",   # Ia
-               "2" = "#4292c6",   # Ib
-               "3" = "#006d2c",   # II
-               "4" = "#74c476",   # III
-               "5" = "#ffcc00"),  # IV
+               "1" = "#3379e1",   # Ia
+               "2" = "#6bbef6",   # Ib
+               "3" = "#2bc268",   # II
+               "4" = "#acecae",   # III
+               "5" = "#ffe680"),  # IV
     labels = c("0" = "Protected, no IUCN category", "1" = "IUCN Ia", "2" = "IUCN Ib",
                "3" = "IUCN II", "4" = "IUCN III", "5" = "IUCN IV"),
     na.value = "transparent",
@@ -556,9 +563,36 @@ valleys_map_aoi2<-ggplot() +
   ggspatial::annotation_scale(location="bl",width_hint=0.2)
 valleys_map_aoi2
 
+# grazers 
+grazers_sum_aoi2<-terra::rast("./_MyData/aoi2/grazers/grazers_sum_2022_aoi2.tif")
+class(grazers_sum_aoi2)
+hist(grazers_sum_aoi2)
+
+grazers_sum_map_aoi2<-ggplot() +
+  tidyterra::geom_spatraster(data=grazers_sum_aoi2) +
+  scale_fill_gradientn(colours=rev(terrain.colors(6)),
+                       limits=c(0,150),
+                       oob=squish,
+                       name="Grazers") +
+  tidyterra::geom_spatvector(data=protected_areas,
+                             fill=NA,linewidth=0.5) +
+  tidyterra::geom_spatvector(data=studyarea2_utm,
+                             fill=NA,linewidth=0.5,col="red") +
+  tidyterra::geom_spatvector(data=lakes,
+                             fill="lightblue",linewidth=0.5) +
+  tidyterra::geom_spatvector(data=rivers,
+                             col="blue",linewidth=1) +
+  labs(title="Grazers") +
+  coord_sf(xlimits2,ylimits2,expand=F,
+           datum = sf::st_crs(32736)) +
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank()) +
+  ggspatial::annotation_scale(location="bl",width_hint=0.2)
+grazers_sum_map_aoi2
+
 
 # combine the maps with patchwork / expand the figure with more maps for which you download the data
-all_maps_aoi2 <-rpoints_map_aoi2 + woody_map_aoi2 + elevation_map_aoi2 + treecover_map_aoi2 + worldcover_map_aoi2 + soilfertility_map_aoi2 + rainfall_map_aoi2 + dtr_map_aoi2 + EVI_map_aoi2 + landforms_map_aoi2 + firefreq_map_aoi2 + core_protected_areas_map_aoi2 +
+all_maps_aoi2 <-rpoints_map_aoi2 + woody_map_aoi2 + elevation_map_aoi2 + treecover_map_aoi2 + worldcover_map_aoi2 + soilfertility_map_aoi2 + rainfall_map_aoi2 + dtr_map_aoi2 + EVI_map_aoi2 + landforms_map_aoi2 + firefreq_map_aoi2 + core_protected_areas_map_aoi2 + hills_map_aoi2 + valleys_map_aoi2 +
   patchwork::plot_layout(ncol=3)
 all_maps_aoi2
 ggsave("./figures/all_maps_wholeEcosystem.png", width = 18, height = 18, units = "cm",dpi=300)

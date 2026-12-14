@@ -38,6 +38,8 @@ barplot(rep(1,10), col = RColorBrewer::brewer.pal(10, "Spectral"))
 barplot(rep(1,10), col = RColorBrewer::brewer.pal(10, "BrBG"))
 library(viridis)
 barplot(rep(1,10), col = viridis::plasma(10)) # show colors
+#invert 
+barplot(rep(1,10), col = rev(viridis::plasma(10))) # show colors
 barplot(rep(1,10), col = viridis::viridis(10))
 barplot(rep(1,10), col = viridis::inferno(10))
 barplot(rep(1,10), col = viridis::turbo(10))
@@ -47,3 +49,6 @@ library(wesanderson) # from eg the movie "The Life Aquatic with Steve Zissou"
 barplot(rep(1,10), col = rev(wesanderson::wes_palette("Zissou1", 10, type = "continuous")))
 pal_zissou1<-rev(wesanderson::wes_palette("Zissou1", 10, type = "continuous"))
 pal_zissou2<-wesanderson::wes_palette("Zissou1", 10, type = "continuous")
+
+# white to blue colorscale
+barplot(rep(1,10), col = colorRampPalette(c("white", "#0a88e1"))(10))
