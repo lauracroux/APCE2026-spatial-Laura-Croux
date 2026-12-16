@@ -427,29 +427,8 @@ treecover_map_aoi2<-ggplot() +
   ggspatial::annotation_scale(location="bl",width_hint=0.2)
 treecover_map_aoi2
 
-# core_protected_areas  map part 1 
-protected_areas_aoi1 <-terra::crop(protected_areas,saExt1) # crop to study area
-protected_areas_aoi2 <-terra::crop(protected_areas,saExt2) # crop to study area
 
-osm_map_aoi1<-terra::rast("./_MyData/basemaps/osm_map.tiff")
-class(osm_map_aoi1)
-
-#ccrop the osm plot to the study area
-core_protected_areas_map_aoi1 <- ggplot() +
- tidyterra::geom_spatraster_rgb(data = osm_map_aoi1) + 
-  tidyterra::geom_spatvector(data=protected_areas_aoi1,
-                             fill=NA,linewidth=1, col="black") +
-    tidyterra::geom_spatvector(data=studyarea2_utm,
-                             fill=NA,linewidth=0.5,col="red")
-
-core_protected_areas_map_aoi2 <- ggplot() +
- tidyterra::geom_spatraster_rgb(data = osm_map_aoi2) + 
-  tidyterra::geom_spatvector(data=protected_areas_aoi2,
-                             fill=NA,linewidth=1, col="black") +
-    tidyterra::geom_spatvector(data=studyarea2_utm,
-                             fill=NA,linewidth=0.5,col="red")
-
-# core protected areas part 2 
+# core protected areas part 
 core_aoi1 <- terra::rast("./_MyData/aoi1/coreprotectedareas/core_protected_areas_aoi1.tif")
 core_utm  <- terra::project(core_aoi1, "EPSG:32736", method = "near")  # keeps codes intact
 core_protected_areas_aoi2 <- terra::crop(core_utm, saExt2)
@@ -573,7 +552,7 @@ grazers_sum_map_aoi2<-ggplot() +
   scale_fill_gradientn(colours=rev(terrain.colors(6)),
                        limits=c(0,150),
                        oob=squish,
-                       name="Grazers") +
+                       name="Grazer headcount") +
   tidyterra::geom_spatvector(data=protected_areas,
                              fill=NA,linewidth=0.5) +
   tidyterra::geom_spatvector(data=studyarea2_utm,
@@ -582,7 +561,7 @@ grazers_sum_map_aoi2<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=1) +
-  labs(title="Grazers") +
+  labs(title="Grazers 2022") +
   coord_sf(xlimits2,ylimits2,expand=F,
            datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
@@ -592,7 +571,7 @@ grazers_sum_map_aoi2
 
 
 # combine the maps with patchwork / expand the figure with more maps for which you download the data
-all_maps_aoi2 <-rpoints_map_aoi2 + woody_map_aoi2 + elevation_map_aoi2 + treecover_map_aoi2 + worldcover_map_aoi2 + soilfertility_map_aoi2 + rainfall_map_aoi2 + dtr_map_aoi2 + EVI_map_aoi2 + landforms_map_aoi2 + firefreq_map_aoi2 + core_protected_areas_map_aoi2 + hills_map_aoi2 + valleys_map_aoi2 +
+all_maps_aoi2 <-rpoints_map_aoi2 + woody_map_aoi2 + elevation_map_aoi2 + treecover_map_aoi2 + worldcover_map_aoi2 + soilfertility_map_aoi2 + rainfall_map_aoi2 + dtr_map_aoi2 + EVI_map_aoi2 + landforms_map_aoi2 + firefreq_map_aoi2 + core_protected_areas_map_aoi2 + hills_map_aoi2 + valleys_map_aoi2 + grazers_sum_map_aoi2 +
   patchwork::plot_layout(ncol=3)
 all_maps_aoi2
 ggsave("./figures/all_maps_wholeEcosystem.png", width = 18, height = 18, units = "cm",dpi=300)
@@ -609,17 +588,19 @@ coreprotectedareas_points <- terra::extract(core_protected_areas_aoi2, rpoints_u
 cec_points <- terra::extract(soilfertility_aoi2, rpoints_utm)
 firefreq_points <- terra::extract(firefreq_aoi2, rpoints_utm)
 woody_points <- terra::extract(woody_aoi2, rpoints_utm)
+grazer_points <- terra::extract(grazers_sum_aoi2, rpoints_utm)
+EVI_points <- terra::extract(EVI_aoi2, rpoints_utm)
 
 # merge the different variable into a single table
 # use woody biomass as the last variable
 # remove the [,2] part from the variable names and save as a tibble
-pointdata <- cbind(elevation_points[,2], rainfall_points[,2], hills_points[,2], valleys_points[,2],
+pointdata <- cbind(elevation_points[,2], EVI_points[,2], rainfall_points[,2], hills_points[,2], valleys_points[,2],
                    dist2river_points[,2], coreprotectedareas_points[,2], cec_points[,2],
-                   firefreq_points[,2], woody_points[,2]) |> 
+                   firefreq_points[,2], grazer_points[,2], woody_points[,2]) |> 
               as_tibble(pointdata)
-names(pointdata) <- c("elevation", "rainfall", "hills", "valleys",
+names(pointdata) <- c("elevation", "EVI", "rainfall", "hills", "valleys",
                     "distance2river", "core_protected_areas", "cec",
-                    "FireFreq", "woody_tba")
+                    "FireFreq", "grazers","woody_tba" )
 pointdata <- pointdata[complete.cases(pointdata),]
 write_csv(pointdata,"./_MyData/pointdata.csv")
 
