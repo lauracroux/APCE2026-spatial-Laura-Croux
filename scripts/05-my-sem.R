@@ -31,7 +31,7 @@ sem_vars <- c("woody_tba", "cec", "FireFreq", "rainfall", "elevation", "distance
 summary(pointdata[sem_vars])   # impossible values? woody_tba has negatives
 
 # skew: 0 = symmetric; kurtosis: 0 = normal-like tails.
-# Rule ML-SEM: |skew| < 2 and |kurtosis| < 7 is acceptable.
+# Rule skew < 2 and kurtosis < 7 is acceptable.
 psych::describe(pointdata[sem_vars])[, c("n", "mean", "sd", "median", "min", "max", "skew", "kurtosis")]
 # woody tba is okay but pushing the limits --> clean that out later 
 
@@ -155,6 +155,17 @@ H_fire <- '
 # H_res: tests the hypothesis that woody cover (woody_tba) is primarily driven by soil resources (cec) and elevation.
 # H_fire: tests the hypothesis that woody cover (woody_tba) is primarily driven by fire frequency (FireFreq) and elevation.
 
+# try a model with a latent variable: soilmoisture
+model_b <- '
+  # measurement model: define latent variables
+  soilmoisture =~ distance2river + rainfall
+  livestock =~ core_protected_areas + elevation
+  # structural model: regressions using latent variable
+  woody_tba ~ livestock + soilmoisture + FireFreq
+  FireFreq  ~ livestock + soilmoisture
+  # covariances 
+  livestock ~~ soilmoisture
+'
 
 # fit the model and show results
 model <- H_fire # select wich model you want to explore
@@ -168,7 +179,9 @@ coords <- rbind(
   FireFreq             = c(2, 1),
   cec                  = c(2, 3),
   woody_tba            = c(3, 2),
-  elevation = c(1,2)
+  elevation = c(1,2),
+  livestock = c(4,1),
+  soilmosture = c (4,2)
 )
 
 # match layout to the model's internal node order
@@ -256,54 +269,96 @@ library(glmmTMB)
 # It is a count (0-25), so it gets a count model (glm, poisson); woody cover and the rest are normal (lm).
 
 #prepare the data
-pointdata_std <- pointdata |>
-  mutate(across(-FireFreq, ~ as.vector(scale(.)))) |>
-  as_tibble()
-pointdata_std
+dat_pw <- dat |> dplyr::mutate(dplyr::across(-FireFreq, ~ as.numeric(scale(.x))))
+dat_pw
 
-# Model for woody_tba (linear model)
-mod_woody <- lm(
-  woody_tba ~ cec + elevation,
-  data = pointdata_std
-)
-
-# Model for FireFreq (glmmTMB) and possoin 
-mod_firefreq <- glm(
-  FireFreq ~ rainfall + elevation + distance2river,
-  family = poisson(link = "log"), 
-  data = pointdata_std
-)
-# Model for cec (linear model)
-mod_cec <- lm(
-  cec ~ rainfall + elevation,
-  data = pointdata_std
-)
-
-# Model for rainfall (linear model)
-mod_rain <- lm(
-  rainfall ~ elevation + distance2river,
-  data = pointdata_std
-)
+####################
+# piecewise model for model_sat 
+modsat_woody <- lm( woody_tba ~ cec + FireFreq + elevation + distance2river, data = dat_pw)
+modsat_firefreq <- glm( FireFreq ~ rainfall + elevation + distance2river, family = poisson(link = "log"),  data = dat_pw)
+modsat_cec <- lm( cec ~ rainfall + elevation + distance2river, data = dat_pw)
+modsat_rain <- lm( rainfall ~ elevation + distance2river, data = dat_pw)
 
 # combine: exogenous variables have no model; the covariance of the two exogenous
 # variables is declared with %~~%
-model_pw <- piecewiseSEM::psem(
-  mod_woody,
-  mod_firefreq,
-  mod_cec,
-  mod_rain,
+modsat_pw <- piecewiseSEM::psem(
+  modsat_woody,
+  modsat_firefreq,
+  modsat_cec,
+  modsat_rain,
   elevation %~~% distance2river  # Declare covariance between exogenous variables
 )
 
-# Summarize the Piecewise SEM
-summary(model_pw)
+summary(modsat_pw)
+
+###################
+# piecewise model for model_a 
+moda_woody <- lm( woody_tba ~ cec + FireFreq + elevation, data = dat_pw)
+moda_firefreq <- glm( FireFreq ~ rainfall + elevation + distance2river, family = poisson(link = "log"),  data = dat_pw)
+moda_cec <- lm( cec ~ rainfall + elevation, data = dat_pw)
+moda_rain <- lm( rainfall ~ elevation + distance2river, data = dat_pw)
+
+# combine: exogenous variables have no model; the covariance of the two exogenous
+# variables is declared with %~~%
+moda_pw <- piecewiseSEM::psem(
+  moda_woody,
+  moda_firefreq,
+  moda_cec,
+  moda_rain,
+  elevation %~~% distance2river  # Declare covariance between exogenous variables
+)
+summary(moda_pw)
+
+###########
+# piecewise model for H_res 
+mod_H_res_woody <- lm( woody_tba ~ cec + elevation, data = dat_pw)
+mod_H_res_firefreq <- glm( FireFreq ~ rainfall + elevation + distance2river, family = poisson(link = "log"),  data = dat_pw)
+mod_H_res_cec <- lm( cec ~ rainfall + elevation,data = dat_pw)
+mod_H_res_rain <- lm( rainfall ~ elevation + distance2river, data = dat_pw)
+
+# combine: exogenous variables have no model; the covariance of the two exogenous
+# variables is declared with %~~%
+H_res_pw <- piecewiseSEM::psem(
+  mod_H_res_woody,
+  mod_H_res_firefreq,
+  mod_H_res_cec,
+  mod_H_res_rain,
+  elevation %~~% distance2river  # Declare covariance between exogenous variables
+)
+summary(H_res_pw)
+
+###########
+# piecewise model for H_fire 
+mod_H_fire_woody <- lm( woody_tba ~ FireFreq + elevation, data = dat_pw)
+mod_H_fire_firefreq <- glm( FireFreq ~ rainfall + elevation + distance2river, family = poisson(link = "log"),  data = dat_pw)
+mod_H_fire_cec <- lm( cec ~ rainfall + elevation, data = dat_pw)
+mod_H_fire_rain <- lm( rainfall ~ elevation + distance2river, data = dat_pw)
+
+# combine: exogenous variables have no model; the covariance of the two exogenous
+# variables is declared with %~~%
+H_fire_pw <- piecewiseSEM::psem(
+  mod_H_fire_woody,
+  mod_H_fire_firefreq,
+  mod_H_fire_cec,
+  mod_H_fire_rain,
+  elevation %~~% distance2river  # Declare covariance between exogenous variables
+)
+summary(H_fire_pw)
+
 # Tests of directed separation: each MISSING path is tested; significant = a path is missing
 # Std.Estimate = the coefficients for your figure; rsquared() gives R2 per response
-piecewiseSEM::rsquared(model_pw)
+piecewiseSEM::rsquared(modsat_pw)
+piecewiseSEM::rsquared(moda_pw)
+piecewiseSEM::rsquared(H_res_pw)
+piecewiseSEM::rsquared(H_fire_pw)
+
 
 # Fisher's C test (p > 0.05 means the model is not significantly worse than saturated)
-summary(model_pw)
+
 
 # R-squared for each response variable
-piecewiseSEM::rsquared(model_pw)
-plot(model_pw, show = "std", digits = 2)
+plot(modsat_pw, show = "std", digits = 2)
+plot(moda_pw, show = "std", digits = 2)
+plot(H_res_pw, show = "std", digits = 2)
+plot(H_fire_pw, show = "std", digits = 2)
+

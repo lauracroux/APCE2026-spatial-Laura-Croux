@@ -85,7 +85,7 @@ woody_map<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=0.5) +
-  labs(title="woody biomass 2016") +
+  labs(title="Woody biomass 2016") +
   coord_sf(xlimits1,ylimits1,datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
         axis.ticks = element_blank()) +
@@ -107,7 +107,7 @@ elevation_map <- ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=0.5) +
-  labs(title="elevation") +
+  labs(title="Elevation") +
   coord_sf(xlimits1,ylimits1,datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
         axis.ticks = element_blank()) +
@@ -168,7 +168,7 @@ woody_map_aoi2<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=1) +
-  labs(title="woody biomass") +
+  labs(title="Woody biomass 2016") +
   coord_sf(xlimits2,ylimits2,expand=F,
            datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
@@ -193,7 +193,7 @@ elevation_map_aoi2<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=0.5) +
-  labs(title="elevation") +
+  labs(title="Elevation") +
   coord_sf(xlimits2,ylimits2,expand=F,
            datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
@@ -223,7 +223,7 @@ rainfall_map_aoi2<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=1) +
-  labs(title="rainfall") +
+  labs(title="Rainfall") +
   coord_sf(xlimits2,ylimits2,expand=F,
            datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
@@ -242,7 +242,7 @@ dtr_map_aoi2<-ggplot() +
   scale_fill_gradientn(colours=rev(terrain.colors(6)),
                        limits=c(0,15000),
                        oob=squish,
-                       name="Distance to River") +
+                       name="Distance to River (meter)") +
   tidyterra::geom_spatvector(data=protected_areas,
                              fill=NA,linewidth=0.5) +
   tidyterra::geom_spatvector(data=studyarea2_utm,
@@ -280,7 +280,7 @@ EVI_map_aoi2<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=1) +
-  labs(title="EVI") +
+  labs(title="Enhanced Vegetation Index (EVI)") +
   coord_sf(xlimits2,ylimits2,expand=F,
            datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
@@ -294,26 +294,34 @@ landforms_aoi2<-terra::crop(landforms_aoi2,saExt2) # crop to study area
 class(landforms_aoi2)
 hist(landforms_aoi2) 
 
-landforms_map_aoi2<-ggplot() +
-  tidyterra::geom_spatraster(data=landforms_aoi2) +
-  scale_fill_gradientn(colours=rev(terrain.colors(6)),
-                       limits=c(0,50),
-                       oob=squish,
-                       name="Landforms") +
-  tidyterra::geom_spatvector(data=protected_areas,
-                             fill=NA,linewidth=0.5) +
-  tidyterra::geom_spatvector(data=studyarea2_utm,
-                             fill=NA,linewidth=0.5,col="red") +
-  tidyterra::geom_spatvector(data=lakes,
-                             fill="lightblue",linewidth=0.5) +
-  tidyterra::geom_spatvector(data=rivers,
-                             col="blue",linewidth=1) +
-  labs(title="Landforms") +
-  coord_sf(xlimits2,ylimits2,expand=F,
-           datum = sf::st_crs(32736)) +
-  theme(axis.text = element_blank(),
-        axis.ticks = element_blank()) +
-  ggspatial::annotation_scale(location="bl",width_hint=0.2)
+lf_classes <- data.frame(
+  value = c(11, 12, 13, 14, 15, 21, 22, 23, 24, 31, 32, 33, 34, 41, 42),
+  class = c("Peak/ridge (warm)", "Peak/ridge", "Peak/ridge (cool)", "Mountain/divide", "Cliff",
+            "Upper slope (warm", "Upper slope", "Upper slope (cool)",
+            "Upper slope (flat)", "Lower slope (warm)", "Lower slope", "Lower slope (cool)", "Lower slope (flat)", "Valley", "Valley (narrow)"),
+  color = c("#141414", "#383838", "#808080", "#ebeb8f", "#f7d311", "#aa0000",
+            "#d89382", "#ddc9c9", "#dccdce", "#1c6330", "#68aa63", "#b5c98e","#e1f0e5","#a975ba","#6f198c")
+)
+
+present_lf    <- terra::unique(landforms_aoi2)[, 1]
+lf_present <- lf_classes[lf_classes$value %in% present_lf, ]
+landforms_aoi2_fact <- landforms_aoi2
+levels(landforms_aoi2_fact) <- lf_present[, c("value", "class")]
+lf_colors <- setNames(lf_present$color, lf_present$class)
+
+landforms_map_aoi2 <- ggplot() +
+  tidyterra::geom_spatraster(data = landforms_aoi2_fact) +
+  scale_fill_manual(values = lf_colors, name = "Cover",
+                    na.value = "transparent", drop = TRUE) +
+  tidyterra::geom_spatvector(data = protected_areas, fill = NA, linewidth = 0.5) +
+  tidyterra::geom_spatvector(data = studyarea2_utm, fill = NA, linewidth = 0.5, col = "red") +
+  tidyterra::geom_spatvector(data = lakes, fill = "lightblue", linewidth = 0.5) +
+  tidyterra::geom_spatvector(data = rivers, col = "blue", linewidth = 1) +
+  labs(title = "Landforms") +
+  coord_sf(xlimits2, ylimits2, expand = FALSE, datum = sf::st_crs(32736)) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank()) +
+  ggspatial::annotation_scale(location = "bl", width_hint = 0.2)
+
 landforms_map_aoi2
 
 # burning frequency map from 2001 - 2016
@@ -336,7 +344,7 @@ firefreq_map_aoi2<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=1) +
-  labs(title="Fire Frequency") +
+  labs(title="Fire Frequency 2001-2024") +
   coord_sf(xlimits2,ylimits2,expand=F,
            datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
@@ -354,7 +362,7 @@ soilfertility_map_aoi2<-ggplot() +
   scale_fill_gradientn(colours=rev(terrain.colors(6)),
                        limits=c(0,328),
                        oob=squish,
-                       name="Soil Fertility") +
+                       name="cation exchange capacity (mmol/kg)") +
   tidyterra::geom_spatvector(data=protected_areas,
                              fill=NA,linewidth=0.5) +
   tidyterra::geom_spatvector(data=studyarea2_utm,
@@ -377,26 +385,35 @@ worldcover_aoi2<-terra::crop(worldcover_aoi2,saExt2) # crop to study area
 class(worldcover_aoi2)
 hist(worldcover_aoi2)
 
-worldcover_map_aoi2<-ggplot() +
-  tidyterra::geom_spatraster(data=worldcover_aoi2) +
-  scale_fill_gradientn(colours=rev(terrain.colors(6)),
-                       limits=c(0,50),
-                       oob=squish,
-                       name="ESA worldcover") +
-  tidyterra::geom_spatvector(data=protected_areas,
-                             fill=NA,linewidth=0.5) +
-  tidyterra::geom_spatvector(data=studyarea2_utm,
-                             fill=NA,linewidth=0.5,col="red") +
-  tidyterra::geom_spatvector(data=lakes,
-                             fill="lightblue",linewidth=0.5) +
-  tidyterra::geom_spatvector(data=rivers,
-                             col="blue",linewidth=1) +
-  labs(title="ESA Worldcover") +
-  coord_sf(xlimits2,ylimits2,expand=F,
-           datum = sf::st_crs(32736)) +
-  theme(axis.text = element_blank(),
-        axis.ticks = element_blank()) +
-  ggspatial::annotation_scale(location="bl",width_hint=0.2)
+wc_classes <- data.frame(
+  value = c(10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100),
+  class = c("Tree cover", "Shrubland", "Grassland", "Cropland", "Built-up",
+            "Bare / sparse vegetation", "Snow and ice", "Permanent water bodies",
+            "Herbaceous wetland", "Mangroves", "Moss and lichen"),
+  color = c("#006400", "#ffbb22", "#ffff4c", "#f096ff", "#fa0000", "#d2f1ca",
+            "#f0f0f0", "#0064c8", "#0096a0", "#00cf75", "#fae6a0")
+)
+
+present    <- terra::unique(worldcover_aoi2)[, 1]
+wc_present <- wc_classes[wc_classes$value %in% present, ]
+worldcover_aoi2_fact <- worldcover_aoi2
+levels(worldcover_aoi2_fact) <- wc_present[, c("value", "class")]
+wc_colors <- setNames(wc_present$color, wc_present$class)
+
+# 4. map
+worldcover_map_aoi2 <- ggplot() +
+  tidyterra::geom_spatraster(data = worldcover_aoi2_fact) +
+  scale_fill_manual(values = wc_colors, name = "Cover",
+                    na.value = "transparent", drop = TRUE) +
+  tidyterra::geom_spatvector(data = protected_areas, fill = NA, linewidth = 0.5) +
+  tidyterra::geom_spatvector(data = studyarea2_utm, fill = NA, linewidth = 0.5, col = "red") +
+  tidyterra::geom_spatvector(data = lakes, fill = "lightblue", linewidth = 0.5) +
+  tidyterra::geom_spatvector(data = rivers, col = "blue", linewidth = 1) +
+  labs(title = "European Space Agency Worldcover") +
+  coord_sf(xlimits2, ylimits2, expand = FALSE, datum = sf::st_crs(32736)) +
+  theme(axis.text = element_blank(), axis.ticks = element_blank()) +
+  ggspatial::annotation_scale(location = "bl", width_hint = 0.2)
+
 worldcover_map_aoi2
 
 #tree cover map 
@@ -410,7 +427,7 @@ treecover_map_aoi2<-ggplot() +
   scale_fill_gradientn(colours=rev(terrain.colors(6)),
                        limits=c(0,50),
                        oob=squish,
-                       name="Tree cover") +
+                       name="Tree cover %") +
   tidyterra::geom_spatvector(data=protected_areas,
                              fill=NA,linewidth=0.5) +
   tidyterra::geom_spatvector(data=studyarea2_utm,
@@ -489,30 +506,32 @@ core_protected_areas_map_aoi2 <-ggplot() +
 core_protected_areas_map_aoi2
 
 # hills 
-hills_aoi2<-terra::rast("./_MyData/aoi2/hills/hills-aoi2.tif")
-class(hills_aoi2)
-hist(hills_aoi2)
+hills_aoi2_numeric <- terra::classify(
+  hills_aoi2,
+  matrix(c(0, 0, 0, 1, 1, 1), ncol = 3, byrow = TRUE)
+)
+hills_aoi2_cat <- terra::as.factor(hills_aoi2_numeric)
+levels(hills_aoi2_cat) <- c("No Hill", "Hill")
 
-hills_map_aoi2<-ggplot() +
-  tidyterra::geom_spatraster(data=hills_aoi2) +
-  scale_fill_gradientn(colours=rev(terrain.colors(6)),
-                       limits=c(0,1),
-                       oob=squish,
-                       name="Hills") +
-  tidyterra::geom_spatvector(data=protected_areas,
-                             fill=NA,linewidth=0.5) +
-  tidyterra::geom_spatvector(data=studyarea2_utm,
-                             fill=NA,linewidth=0.5,col="red") +
-  tidyterra::geom_spatvector(data=lakes,
-                             fill="lightblue",linewidth=0.5) +
-  tidyterra::geom_spatvector(data=rivers,
-                             col="blue",linewidth=1) +
-  labs(title="Hills") +
-  coord_sf(xlimits2,ylimits2,expand=F,
-           datum = sf::st_crs(32736)) +
-  theme(axis.text = element_blank(),
-        axis.ticks = element_blank()) +
-  ggspatial::annotation_scale(location="bl",width_hint=0.2)
+# Plot
+hills_map_aoi2 <- ggplot() +
+  tidyterra::geom_spatraster(data = hills_aoi2_cat) +
+  scale_fill_manual(
+    values = c( "No Hill" = "light grey" , "Hill" = "brown"),
+    name = "Hills"
+  ) +
+  tidyterra::geom_spatvector(data = protected_areas, fill = NA, linewidth = 0.5) +
+  tidyterra::geom_spatvector(data = studyarea2_utm, fill = NA, linewidth = 0.5, col = "red") +
+  tidyterra::geom_spatvector(data = lakes, fill = "lightblue", linewidth = 0.5) +
+  tidyterra::geom_spatvector(data = rivers, col = "blue", linewidth = 1) +
+  labs(title = "Hills ") +
+  coord_sf(xlimits2, ylimits2, expand = FALSE, datum = sf::st_crs(32736)) +
+  theme(
+    axis.text = element_blank(),
+    axis.ticks = element_blank()
+  ) +
+  ggspatial::annotation_scale(location = "bl", width_hint = 0.2)
+
 hills_map_aoi2
 
 # valleys 
@@ -520,26 +539,32 @@ valleys_aoi2<-terra::rast("./_MyData/aoi2/valleys/valleys-aoi2.tif")
 class(valleys_aoi2)
 hist(valleys_aoi2)
 
-valleys_map_aoi2<-ggplot() +
-  tidyterra::geom_spatraster(data=valleys_aoi2) +
-  scale_fill_gradientn(colours=rev(terrain.colors(6)),
-                       limits=c(0,1),
-                       oob=squish,
-                       name="Valleys") +
-  tidyterra::geom_spatvector(data=protected_areas,
-                             fill=NA,linewidth=0.5) +
-  tidyterra::geom_spatvector(data=studyarea2_utm,
-                             fill=NA,linewidth=0.5,col="red") +
-  tidyterra::geom_spatvector(data=lakes,
-                             fill="lightblue",linewidth=0.5) +
-  tidyterra::geom_spatvector(data=rivers,
-                             col="blue",linewidth=1) +
-  labs(title="Valleys") +
-  coord_sf(xlimits2,ylimits2,expand=F,
-           datum = sf::st_crs(32736)) +
-  theme(axis.text = element_blank(),
-        axis.ticks = element_blank()) +
-  ggspatial::annotation_scale(location="bl",width_hint=0.2)
+valleys_aoi2_numeric <- terra::classify(
+  valleys_aoi2,
+  matrix(c(0, 0, 0, 1, 1, 1), ncol = 3, byrow = TRUE)
+)
+valleys_aoi2_cat <- terra::as.factor(valleys_aoi2_numeric)
+levels(valleys_aoi2_cat) <- c("No Valley", "Valley")
+
+# Plot
+valleys_map_aoi2 <- ggplot() +
+  tidyterra::geom_spatraster(data = valleys_aoi2_cat) +
+  scale_fill_manual(
+    values = c( "No Valley" = "light grey" , "Valley" = "dark green"),
+    name = "Valleys"
+  ) +
+  tidyterra::geom_spatvector(data = protected_areas, fill = NA, linewidth = 0.5) +
+  tidyterra::geom_spatvector(data = studyarea2_utm, fill = NA, linewidth = 0.5, col = "red") +
+  tidyterra::geom_spatvector(data = lakes, fill = "lightblue", linewidth = 0.5) +
+  tidyterra::geom_spatvector(data = rivers, col = "blue", linewidth = 1) +
+  labs(title = "Valleys ") +
+  coord_sf(xlimits2, ylimits2, expand = FALSE, datum = sf::st_crs(32736)) +
+  theme(
+    axis.text = element_blank(),
+    axis.ticks = element_blank()
+  ) +
+  ggspatial::annotation_scale(location = "bl", width_hint = 0.2)
+
 valleys_map_aoi2
 
 # grazers 
@@ -552,7 +577,7 @@ grazers_sum_map_aoi2<-ggplot() +
   scale_fill_gradientn(colours=rev(terrain.colors(6)),
                        limits=c(0,150),
                        oob=squish,
-                       name="Grazer headcount") +
+                       name="Livestock headcount") +
   tidyterra::geom_spatvector(data=protected_areas,
                              fill=NA,linewidth=0.5) +
   tidyterra::geom_spatvector(data=studyarea2_utm,
@@ -561,7 +586,7 @@ grazers_sum_map_aoi2<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=1) +
-  labs(title="Grazers 2022") +
+  labs(title="Livestock 2022") +
   coord_sf(xlimits2,ylimits2,expand=F,
            datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
@@ -571,10 +596,9 @@ grazers_sum_map_aoi2
 
 
 # combine the maps with patchwork / expand the figure with more maps for which you download the data
-all_maps_aoi2 <-rpoints_map_aoi2 + woody_map_aoi2 + elevation_map_aoi2 + treecover_map_aoi2 + worldcover_map_aoi2 + soilfertility_map_aoi2 + rainfall_map_aoi2 + dtr_map_aoi2 + EVI_map_aoi2 + landforms_map_aoi2 + firefreq_map_aoi2 + core_protected_areas_map_aoi2 + hills_map_aoi2 + valleys_map_aoi2 + grazers_sum_map_aoi2 +
-  patchwork::plot_layout(ncol=3)
+all_maps_aoi2 <- woody_map_aoi2 + treecover_map_aoi2 + EVI_map_aoi2 + elevation_map_aoi2 + rainfall_map_aoi2 + soilfertility_map_aoi2 + worldcover_map_aoi2 + core_protected_areas_map_aoi2 +  firefreq_map_aoi2 + landforms_map_aoi2 +  grazers_sum_map_aoi2+ dtr_map_aoi2 + rpoints_map_aoi2 + patchwork::plot_layout(ncol=3)
 all_maps_aoi2
-ggsave("./figures/all_maps_wholeEcosystem.png", width = 18, height = 18, units = "cm",dpi=300)
+ggsave("./figures/all_maps_wholeEcosystem.png", width = 40, height = 30, units = "cm",dpi=300)
 
 #########################
 # extract  the values of all raster layers in all_maps_aoi2 to the random points
