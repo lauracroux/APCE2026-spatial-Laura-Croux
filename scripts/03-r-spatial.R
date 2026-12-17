@@ -214,7 +214,7 @@ rainfall_map_aoi2<-ggplot() +
   scale_fill_gradientn(colours=rev(viridis::mako(10)),
                        limits=c(600,1600),
                        oob=squish,
-                       name="Precipitation sum mean") +
+                       name="Yearly precipitation sum mean 2001-2016 ") +
   tidyterra::geom_spatvector(data=protected_areas,
                              fill=NA,linewidth=0.5) +
   tidyterra::geom_spatvector(data=studyarea2_utm,
@@ -333,9 +333,9 @@ hist(firefreq_aoi2)
 firefreq_map_aoi2<-ggplot() +
   tidyterra::geom_spatraster(data=firefreq_aoi2) +
   scale_fill_gradientn(colours= colorRampPalette(c("yellow", "#c81515"))(10),
-                       limits=c(0,25),
+                       limits=c(0,16),
                        oob=squish,
-                       name="Fire Frequency") +
+                       name="Fire Frequency 2001-2016") +
   tidyterra::geom_spatvector(data=protected_areas,
                              fill=NA,linewidth=0.5) +
   tidyterra::geom_spatvector(data=studyarea2_utm,
@@ -344,7 +344,7 @@ firefreq_map_aoi2<-ggplot() +
                              fill="lightblue",linewidth=0.5) +
   tidyterra::geom_spatvector(data=rivers,
                              col="blue",linewidth=1) +
-  labs(title="Fire Frequency 2001-2024") +
+  labs(title="Fire Frequency") +
   coord_sf(xlimits2,ylimits2,expand=F,
            datum = sf::st_crs(32736)) +
   theme(axis.text = element_blank(),
@@ -460,7 +460,7 @@ core_protected_areas_map_aoi1 <-ggplot() +
                "3" = "#006d2c",   # II
                "4" = "#74c476",   # III
                "5" = "#ffcc00"),  # IV
-    labels = c("0" = "Protected, no IUCN category", "1" = "IUCN Ia", "2" = "IUCN Ib",
+    labels = c("0" = "Not protected", "1" = "IUCN Ia", "2" = "IUCN Ib",
                "3" = "IUCN II", "4" = "IUCN III", "5" = "IUCN IV"),
     na.value = "transparent",
     name = "Category") +
@@ -485,7 +485,7 @@ core_protected_areas_map_aoi2 <-ggplot() +
                "3" = "#2bc268",   # II
                "4" = "#acecae",   # III
                "5" = "#ffe680"),  # IV
-    labels = c("0" = "Protected, no IUCN category", "1" = "IUCN Ia", "2" = "IUCN Ib",
+    labels = c("0" = "Not protected", "1" = "IUCN Ia", "2" = "IUCN Ib",
                "3" = "IUCN II", "4" = "IUCN III", "5" = "IUCN IV"),
     na.value = "transparent",
     name = "Category") +
@@ -506,6 +506,7 @@ core_protected_areas_map_aoi2 <-ggplot() +
 core_protected_areas_map_aoi2
 
 # hills 
+hills_aoi2<-terra::rast("./_MyData/aoi2/hills/hills-aoi2.tif")
 hills_aoi2_numeric <- terra::classify(
   hills_aoi2,
   matrix(c(0, 0, 0, 1, 1, 1), ncol = 3, byrow = TRUE)
