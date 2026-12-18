@@ -23,7 +23,7 @@ sem_vars <- c("woody_tba", "cec", "FireFreq", "rainfall", "elevation")
 # - core_protected_areas (nearly constant, categorical)
 # - valleys (6% ones),
 # - hills 
-# - grazers (redundant with elevation)
+# - grazers (redundant with elevation) and no reliable data 
 # - EVI (partly measures the trees themselves)
 # - distance to river
 
@@ -46,8 +46,8 @@ par(mfrow = c(1, 1))
 psych::pairs.panels(pointdata[sem_vars], stars = TRUE, ellipses = FALSE)
 
 # long format so ggplot can facet by predictor
-pointdata_long <- pivot_longer(data = pointdata |> dplyr::select(-core_protected_areas),
-                               cols = elevation:grazers,   # all predictor columns
+pointdata_long <- pivot_longer(data = pointdata |> dplyr::select(-core_protected_areas, -valleys, -hills, -distance2river),
+                               cols = elevation:FireFreq,   # all predictor columns
                                names_to = "pred_var", values_to = "pred_val")
 ggplot(pointdata_long, aes(x = pred_val, y = woody_tba)) +
   geom_point(alpha = 0.4) +
@@ -121,7 +121,7 @@ model_sat <-  '
 '
 # --- 2. simplify: remove paths that are not significant AND not central to the theory
 model_a <- '
-  woody_tba ~ cec + FireFreq 
+  woody_tba ~ cec + FireFreq + rainfall
   FireFreq  ~ rainfall + elevation 
   cec       ~ rainfall + elevation 
   rainfall  ~ elevation 
@@ -170,14 +170,17 @@ semPlot::semPaths(model.fit,
 )
 
 
+model.sat <- lavaan::sem(model_sat, data = pointdata_std, correlation=TRUE, std.lv = TRUE)
+lavaan::summary(model.sat, standardized = TRUE, fit.measures = TRUE, rsquare = TRUE)
+
 #--------------------------Check the assumptions of the chosen model ----
 # lavaan estimates all equations together, but each equation is a regression, so
 # its residuals should be roughly normal, without funnel shapes or extreme points.
 eqs <- list(
   woody_tba ~ cec + elevation,
-  FireFreq  ~ rainfall + elevation + distance2river,
+  FireFreq  ~ rainfall + elevation ,
   cec       ~ rainfall + elevation,
-  rainfall  ~ elevation + distance2river
+  rainfall  ~ elevation 
 )
 check_eq <- function(f, data = pointdata_std) {
   m <- lm(f, data = data)
@@ -223,7 +226,6 @@ summary(moda_pw)
 
 # Tests of directed separation: each MISSING path is tested; significant = a path is missing
 # Std.Estimate = the coefficients for your figure; rsquared() gives R2 per response
-piecewiseSEM::rsquared(modsat_pw)
 piecewiseSEM::rsquared(moda_pw)
 
 # Fisher's C test (p > 0.05 means the model is not significantly worse than saturated)

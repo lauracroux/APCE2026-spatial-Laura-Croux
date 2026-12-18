@@ -214,7 +214,7 @@ rainfall_map_aoi2<-ggplot() +
   scale_fill_gradientn(colours=rev(viridis::mako(10)),
                        limits=c(600,1600),
                        oob=squish,
-                       name="Yearly precipitation sum mean 2001-2016 ") +
+                       name="Precipitation mean 2001-2016 ") +
   tidyterra::geom_spatvector(data=protected_areas,
                              fill=NA,linewidth=0.5) +
   tidyterra::geom_spatvector(data=studyarea2_utm,
@@ -597,7 +597,7 @@ grazers_sum_map_aoi2
 
 
 # combine the maps with patchwork / expand the figure with more maps for which you download the data
-all_maps_aoi2 <- woody_map_aoi2 + treecover_map_aoi2 + EVI_map_aoi2 + elevation_map_aoi2 + rainfall_map_aoi2 + soilfertility_map_aoi2 + worldcover_map_aoi2 + core_protected_areas_map_aoi2 +  firefreq_map_aoi2 + landforms_map_aoi2 +  grazers_sum_map_aoi2+ dtr_map_aoi2 + rpoints_map_aoi2 + patchwork::plot_layout(ncol=3)
+all_maps_aoi2 <- woody_map_aoi2 + treecover_map_aoi2 + EVI_map_aoi2 + elevation_map_aoi2 + rainfall_map_aoi2 + soilfertility_map_aoi2 + worldcover_map_aoi2 + core_protected_areas_map_aoi2 +  firefreq_map_aoi2 + landforms_map_aoi2 + dtr_map_aoi2 + rpoints_map_aoi2 + patchwork::plot_layout(ncol=3)
 all_maps_aoi2
 ggsave("./figures/all_maps_wholeEcosystem.png", width = 40, height = 30, units = "cm",dpi=300)
 
@@ -607,13 +607,11 @@ elevation_points <- terra::extract(elevation_aoi2, rpoints_utm)
 rainfall_points <- terra::extract(rainfall_aoi2, rpoints_utm)
 hills_points <- terra::extract(hills_aoi2, rpoints_utm)
 valleys_points <- terra::extract(valleys_aoi2, rpoints_utm)
-valleys_points <- terra::extract(valleys_aoi2, rpoints_utm)
 dist2river_points <- terra::extract(dtr_aoi2, rpoints_utm)
 coreprotectedareas_points <- terra::extract(core_protected_areas_aoi2, rpoints_utm)
 cec_points <- terra::extract(soilfertility_aoi2, rpoints_utm)
 firefreq_points <- terra::extract(firefreq_aoi2, rpoints_utm)
 woody_points <- terra::extract(woody_aoi2, rpoints_utm)
-grazer_points <- terra::extract(grazers_sum_aoi2, rpoints_utm)
 EVI_points <- terra::extract(EVI_aoi2, rpoints_utm)
 
 # merge the different variable into a single table
@@ -621,11 +619,11 @@ EVI_points <- terra::extract(EVI_aoi2, rpoints_utm)
 # remove the [,2] part from the variable names and save as a tibble
 pointdata <- cbind(elevation_points[,2], EVI_points[,2], rainfall_points[,2], hills_points[,2], valleys_points[,2],
                    dist2river_points[,2], coreprotectedareas_points[,2], cec_points[,2],
-                   firefreq_points[,2], grazer_points[,2], woody_points[,2]) |> 
+                   firefreq_points[,2], woody_points[,2]) |> 
               as_tibble(pointdata)
 names(pointdata) <- c("elevation", "EVI", "rainfall", "hills", "valleys",
                     "distance2river", "core_protected_areas", "cec",
-                    "FireFreq", "grazers","woody_tba" )
+                    "FireFreq","woody_tba" )
 pointdata <- pointdata[complete.cases(pointdata),]
 write_csv(pointdata,"./_MyData/pointdata.csv")
 
@@ -661,31 +659,3 @@ ggplot(data=pointdata_long, mapping=aes(x=pred_val,y=woody_tba,group=pred_var)) 
 
 ggsave("./figures/woody_tba_vs_predictors.png", width = 297, height = 210, units = "mm",dpi=300)
 
-# do a pca
-# Load the vegan package
-library(vegan)
-# Perform PCA using the rda() function, but remove the response variable woody_tba from the analysis
-# this explores the linear correlation structure of the predictor variables
-pca_result <- vegan::rda(pointdata |> dplyr::select(-woody_tba),
-                         scale = TRUE)
-# Display a summary of the PCA
-summary(pca_result)
-
-# Plot the PCA
-plot(pca_result, scaling = 2, type="n", xlab="",ylab="")  # Use scaling = 1 for distance preservation, scaling = 2 for correlations
-# Add points for samples
-points(pca_result, display = "sites", pch=pointdata$core_protected_areas+1, col = pointdata$hills+1, bg = "blue", cex = 1)
-# Add arrows for variables
-arrows(0, 0, scores(pca_result, display = "species")[, 1], scores(pca_result, display = "species")[, 2], 
-       length = 0.1, col = "red")
-# Label the variables with arrows
-text(scores(pca_result, display = "species")[, 1], scores(pca_result, display = "species")[, 2], 
-     labels = colnames(pointdata), col = "red", cex = 0.8, pos = 4)
-# Add axis labels and a title
-title(main = "PCA Biplot")
-xlabel <- paste("PC1 (", round(pca_result$CA$eig[1] / sum(pca_result$CA$eig) * 100, 1), "%)", sep = "")
-ylabel <- paste("PC2 (", round(pca_result$CA$eig[2] / sum(pca_result$CA$eig) * 100, 1), "%)", sep = "")
-title(xlab=xlabel)
-title(ylab=ylabel)
-# add contours for woody cover
-vegan::ordisurf(pca_result, pointdata$woody_tba, add = TRUE, col = "green4") 
